@@ -1,0 +1,37 @@
+package awa.pillow.concurrent;
+
+import java.util.List;
+import java.util.Objects;
+import java.util.concurrent.Callable;
+import java.util.concurrent.ExecutionException;
+
+/**
+ * A Task class that can package a single Runnable-based task and callable-based task.
+ * <p>It also can be executed by thread since it extended from {@link Runnable}!</p>
+ * @param <V> type of the return value
+ */
+public class ComplicatedTask<V> extends Task<V> {
+    public ComplicatedTask(String name, Runnable task, Callable<V> optional) {
+        super(name, Objects.requireNonNull(task), optional);
+    }
+
+    public ComplicatedTask(String name, Callable<V> must) {
+        super(name, must);
+    }
+
+    /**
+     * @return a nonnull instance
+     * @throws Exception If the task is completed with exceptions
+     * @throws InterruptedException If the execution is interrupted
+     * @apiNote This method will block the thread until the task completed.
+     */
+    public V getResult() throws Exception {
+        try {
+            return future.get();
+        } catch (ExecutionException e) {
+            CompositeException cs = getFailure();
+            if (cs == null) throw new CompositeException("Execution of Task " + name + " Failed", List.of(e.getCause()));
+            throw cs;
+        }
+    }
+}
