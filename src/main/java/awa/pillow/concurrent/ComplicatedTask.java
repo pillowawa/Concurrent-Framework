@@ -30,7 +30,10 @@ public class ComplicatedTask<V> extends Task<V> {
             return future.get();
         } catch (ExecutionException e) {
             CompositeException cs = getFailure();
-            if (cs == null) throw new CompositeException("Execution of Task " + name + " Failed", List.of(e.getCause()));
+            if (cs == null) {
+                Throwable t1 = e.getCause() == null ? e : e.getCause();
+                throw new CompositeException("Execution of Task " + name + " Failed", List.of(t1));
+            }
             throw cs;
         }
     }
