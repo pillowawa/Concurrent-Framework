@@ -24,17 +24,14 @@ public class ComplicatedTask<V> extends Task<V> {
      * @throws Exception If the task is completed with exceptions
      * @throws InterruptedException If the execution is interrupted
      * <p><b>Note: </b></p>
-     * <p><b>This method will block current Thread if the task is uncompleted</b></p>
+     * <p><b>This method will block the thread until the task completed.</b></p>
      */
     public V getResult() throws Exception {
         try {
             return future.get();
         } catch (ExecutionException e) {
             CompositeException cs = getFailure();
-            if (cs == null) {
-                Throwable t1 = e.getCause() == null ? e : e.getCause();
-                throw new CompositeException("Execution of Task " + name + " Failed", List.of(t1));
-            }
+            if (cs == null) throw new CompositeException("Execution of Task " + name + " Failed", List.of(e.getCause()));
             throw cs;
         }
     }
