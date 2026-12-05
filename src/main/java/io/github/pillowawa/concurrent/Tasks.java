@@ -1,4 +1,4 @@
-package awa.pillow.concurrent;
+package io.github.pillowawa.concurrent;
 
 import java.util.concurrent.Callable;
 

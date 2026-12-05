@@ -1,4 +1,4 @@
-package awa.pillow.concurrent;
+package io.github.pillowawa.concurrent;
 
 import java.util.ArrayList;
 import java.util.List;
@@ -9,7 +9,7 @@ import java.util.concurrent.RejectedExecutionException;
 
 /**
  * A Specific List for tasks, also defines extra operations.
- * @see awa.pillow.concurrent.ConcurrentArrayList The superclass
+ * @see ConcurrentArrayList The superclass
  * @author pillow_awa
  */
 public final class TaskList extends ConcurrentArrayList<Task<?>> {

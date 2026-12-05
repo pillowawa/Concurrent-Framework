@@ -1,4 +1,4 @@
-package awa.pillow.concurrent;
+package io.github.pillowawa.concurrent;
 
 import java.util.List;
 import java.util.Objects;
@@ -6,7 +6,7 @@ import java.util.concurrent.Callable;
 import java.util.concurrent.CompletableFuture;
 import java.util.concurrent.atomic.AtomicLong;
 
-import static awa.pillow.concurrent.CASUtility.casEdit;
+import static io.github.pillowawa.concurrent.CASUtility.casEdit;
 
 /**
  * The abstract class, which is a base of {@link SimpleTask} and {@link ComplicatedTask}.

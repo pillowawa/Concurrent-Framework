@@ -1,8 +1,8 @@
-package awa.pillow.concurrent;
+package io.github.pillowawa.concurrent;
 
 import java.util.*;
-import java.util.concurrent.atomic.AtomicInteger;
 import java.util.concurrent.atomic.AtomicReferenceArray;
+import java.util.concurrent.atomic.LongAdder;
 import java.util.concurrent.locks.ReentrantReadWriteLock;
 import java.util.function.Consumer;
 import java.util.function.Predicate;
@@ -26,7 +26,7 @@ public class ConcurrentArrayList<E> extends AbstractList<E> implements List<E>, 
     private static final int MAX_ARY_CAPACITY = 16777216;
     private static final int OBJ_NOT_FOUND = -1;
     // Final Fields
-    private final AtomicInteger size = new AtomicInteger(0);
+    private final LongAdder size = new LongAdder();
     private final ReentrantReadWriteLock modifying = new ReentrantReadWriteLock();
     private final ReentrantReadWriteLock.WriteLock write = modifying.writeLock();
     private final ReentrantReadWriteLock.ReadLock read = modifying.readLock();
@@ -36,7 +36,6 @@ public class ConcurrentArrayList<E> extends AbstractList<E> implements List<E>, 
 
     /**
      * Parameterized Constructor.
-     *
      * @param initialCapacity range of usable capacity: [1, 16777216]
      */
     public ConcurrentArrayList(int initialCapacity) /* Parameterized Constructor */ {
@@ -57,18 +56,14 @@ public class ConcurrentArrayList<E> extends AbstractList<E> implements List<E>, 
     @Override
     @SuppressWarnings("unchecked")
     public E get(int index) {
-        read.lock();
-        try {
-            checkIndex(index, size());
-            return (E) fetch.get(index);
-        } finally {
-            read.unlock();
-        }
+        int current = size();
+        checkIndex(index, current);
+        return (E) fetch.get(index);
     }
 
     @Override
     public int size() {
-        return size.get();
+        return size.intValue();
     }
 
     @Override
@@ -80,7 +75,7 @@ public class ConcurrentArrayList<E> extends AbstractList<E> implements List<E>, 
                 increaseCapacity();
             }
             fetch.set(size(), e);
-            size.incrementAndGet();
+            size.add(1L);
             return true;
         } finally {
             write.unlock();
@@ -113,7 +108,7 @@ public class ConcurrentArrayList<E> extends AbstractList<E> implements List<E>, 
                 fetch.set(i, fetch.get(i - 1));
             }
             fetch.set(index, element);
-            size.incrementAndGet();
+            size.add(1L);
         } finally {
             write.unlock();
         }
@@ -130,7 +125,7 @@ public class ConcurrentArrayList<E> extends AbstractList<E> implements List<E>, 
                 fetch.set(i, fetch.get(i + 1));
             }
             fetch.set(size() - 1, null);
-            size.decrementAndGet();
+            size.add(-1L);
             return (E) e;
         } finally {
             write.unlock();
@@ -139,30 +134,20 @@ public class ConcurrentArrayList<E> extends AbstractList<E> implements List<E>, 
 
     @Override
     public int indexOf(Object o) {
-        read.lock();
-        try {
-            for (int i = 0; i < size(); i++) {
-                if (Objects.equals(fetch.get(i), o)) {
-                    return i;
-                }
+        int current = size();
+        for (int i = 0; i < current; i++) {
+            if (Objects.equals(o, fetch.get(i))) {
+                return i;
             }
-            return OBJ_NOT_FOUND;
-        } finally {
-            read.unlock();
         }
+        return OBJ_NOT_FOUND;
     }
 
     @Override
     public int lastIndexOf(Object o) {
-        read.lock();
-        try {
-            for (int i = size() - 1; i >= 0; i--) {
-                if (Objects.equals(fetch.get(i), o)) {
-                    return i;
-                }
-            }
-        } finally {
-            read.unlock();
+        int current = size();
+        for (int i = current; i >= 0 ; i--) {
+            if (Objects.equals(o, fetch.get(i))) return i;
         }
         return OBJ_NOT_FOUND;
     }
@@ -172,7 +157,7 @@ public class ConcurrentArrayList<E> extends AbstractList<E> implements List<E>, 
         write.lock();
         try {
             fetch = new AtomicReferenceArray<>(currentCapacity);
-            size.set(0);
+            size .reset();
         } finally {
             write.unlock();
         }
@@ -196,7 +181,7 @@ public class ConcurrentArrayList<E> extends AbstractList<E> implements List<E>, 
             for (E e : c) {
                 fetch.set(i++, requireNonNull(e));
             }
-            size.addAndGet(size__);
+            size.add(size__);
         } finally {
             write.unlock();
         }
@@ -259,7 +244,7 @@ public class ConcurrentArrayList<E> extends AbstractList<E> implements List<E>, 
             for (int i = size() - (toIndex - fromIndex); i < size(); i++) {
                 fetch.set(i, null);
             }
-            size.addAndGet(-(toIndex - fromIndex));
+            size.add(-(toIndex - fromIndex));
         } finally {
             write.unlock();
         }
@@ -267,12 +252,18 @@ public class ConcurrentArrayList<E> extends AbstractList<E> implements List<E>, 
 
     @Override
     public boolean isEmpty() {
-        return size.get() == 0;
+        return size() == 0;
     }
 
     @Override
     public boolean contains(Object o) {
-        return indexOf(o) != OBJ_NOT_FOUND;
+        int lo = 0, hi = size();
+        while (lo < hi) {
+            int mid = lo + (hi - lo) / 2;
+            if (Objects.equals(o, fetch.get(mid))) return true;
+            lo = mid - 1;
+        }
+        return false;
     }
 
     @Override
@@ -376,7 +367,8 @@ public class ConcurrentArrayList<E> extends AbstractList<E> implements List<E>, 
         for (int i = p; i < to; i++) {
             fetch.set(i, null);
         }
-        size.set(p);
+        size.reset();
+        size.add(p);
         return true;
     }
 
@@ -456,7 +448,8 @@ public class ConcurrentArrayList<E> extends AbstractList<E> implements List<E>, 
             for (int i = slow; i < currentSize; i++) {
                 fetch.set(i, null);
             }
-            size.set(slow);
+            size.reset();
+            size.add(slow);
             return fast != slow;
         } finally {
             write.unlock();
@@ -504,7 +497,7 @@ public class ConcurrentArrayList<E> extends AbstractList<E> implements List<E>, 
         if (minCapa <= cap) return;
         while (cap < minCapa) {
             cap = (cap + (cap >> 1));
-            if (cap > MAX_ARY_CAPACITY) throw new IllegalStateException("Capacity out of Range:[1, 16777216]");
+            if (cap > MAX_ARY_CAPACITY || cap <= 0) throw new IllegalStateException("Capacity out of Range:[1, 16777216]");
         }
         AtomicReferenceArray<Object> copy = new AtomicReferenceArray<>(cap);
         this.currentCapacity = cap;

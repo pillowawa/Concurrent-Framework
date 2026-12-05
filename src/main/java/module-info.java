@@ -1,3 +1,3 @@
-module awa.pillow.concurrent {
+module io.github.pillowawa.concurrent {
 
 }
