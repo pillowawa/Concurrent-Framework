@@ -1,6 +1,6 @@
 package io.github.pillowawa.tests;
 
-import io.github.pillowawa.concurrent.ConcurrentArrayList;
+import io.github.pillowawa.concurrent.*;
 import org.openjdk.jmh.annotations.*;
 import org.openjdk.jmh.infra.Blackhole;
 import org.slf4j.Logger;
@@ -27,12 +27,12 @@ public class MainTest {
     private List<String> cowal;
     private List<String> synchronization;
     private LongAdder readCount;
-    private LongAdder read ;
-    private LongAdder r ;
+    private LongAdder read;
+    private LongAdder r;
 
     @Setup(Level.Iteration)
     public void setup() {
-        list = new ConcurrentArrayList<>(100_000);
+        list = new ConcurrentArrayList<>();
         cowal = new CopyOnWriteArrayList<>();
         synchronization = Collections.synchronizedList(new ArrayList<>(100_000));
         readCount = new LongAdder();

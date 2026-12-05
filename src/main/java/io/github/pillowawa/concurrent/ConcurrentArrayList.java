@@ -23,7 +23,7 @@ public class ConcurrentArrayList<E> extends AbstractList<E> implements List<E>, 
 {
     // Static and Unmodifiable Field
     private static final int DEFAULT_CAPACITY = 16;
-    private static final int MAX_ARY_CAPACITY = 16777216;
+    private static final int MAX_ARY_CAPACITY = 67_108_864; // 2^26
     private static final int OBJ_NOT_FOUND = -1;
     // Final Fields
     private final LongAdder size = new LongAdder();
@@ -86,15 +86,11 @@ public class ConcurrentArrayList<E> extends AbstractList<E> implements List<E>, 
     @SuppressWarnings("unchecked")
     public E set(int index, E element) {
         requireNonNull(element);
-        write.lock();
-        try {
-            checkIndex(index, size());
-            Object e = fetch.get(index);
-            fetch.set(index, element);
-            return (E) e;
-        } finally {
-            write.unlock();
-        }
+        int current = size();
+        checkIndex(index, current);
+        Object e = fetch.get(index);
+        fetch.set(index, element);
+        return (E) e;
     }
 
     @Override

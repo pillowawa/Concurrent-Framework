@@ -1,5 +1,5 @@
 # Concurrent Framework
-It is a Java-based project that provides extra features that doesn't exist in native Java.
+It is a Java-based project that provides extra features that don't exist in native Java.
 
 # Features
 1) Asynchronous Task class, based on CompletableFuture
@@ -12,39 +12,41 @@ OS: Linux AARCH64
 JDK: Bellsoft-Liberica JDK-11 Full Edition  
 JMH Version: 1.37  
 Threads: 12 Reads, 4 Writes  
-### First Test
-    Benchmark           Mode  Cnt        Score         Error  Units
-    MainTest.rw        thrpt    5  5395290.350 ± 2854196.514  ops/s
-    MainTest.rw:read   thrpt    5  5377890.861 ± 2850301.633  ops/s
-    MainTest.rw:write  thrpt    5    17399.489 ±    4773.389  ops/s
-### Second
-    Benchmark           Mode  Cnt        Score         Error  Units
-    MainTest.rw        thrpt    5  5157014.769 ± 2405582.957  ops/s
-    MainTest.rw:read   thrpt    5  5137962.750 ± 2391362.335  ops/s
-    MainTest.rw:write  thrpt    5    19052.018 ±   19367.675  ops/s
-### Third
-    Benchmark           Mode  Cnt        Score         Error  Units
-    MainTest.rw        thrpt    5  3418470.190 ± 4062007.005  ops/s
-    MainTest.rw:read   thrpt    5  3407067.791 ± 4048835.794  ops/s
-    MainTest.rw:write  thrpt    5    11402.400 ±   14181.644  ops/s
 ### Compare with CopyOnWriteArrayList and Collections.synchronizedList
-    Benchmark                                 Mode  Cnt         Score         Error  Units
-    MainTest.COWAL                           thrpt   15  28219781.418 ± 4911662.225  ops/s
-    MainTest.COWAL:readCOWAL                 thrpt   15  28219605.682 ± 4911676.589  ops/s
-    MainTest.COWAL:writeCOWAL                thrpt   15       175.736 ±      23.769  ops/s
-    MainTest.Synchronized                    thrpt   15   1253876.786 ±  535266.381  ops/s
-    MainTest.Synchronized:readSynchronized   thrpt   15   1225299.861 ±  529084.518  ops/s
-    MainTest.Synchronized:writeSynchronized  thrpt   15     28576.925 ±    6906.896  ops/s
-    MainTest.rw                              thrpt   15   6999840.807 ± 1178486.394  ops/s
-    MainTest.rw:read                         thrpt   15   6974193.906 ± 1175265.719  ops/s
-    MainTest.rw:write                        thrpt   15     25646.901 ±    4171.614  ops/s
-### The Average of default tests
-    Benchmark           Mode  Cnt    Score(AVG)  Units
-    MainTest.rw         thrpt   5   4657135.103  ops/s
-    MainTest.rw:read    thrpt   5   4640973.801  ops/s
-    MainTest.rw:write   thrpt   5     15951.302  ops/s
-> **Note:** Average throughput is calculated by summing the result of three tests and taking the average.
-### Summarize
+### First Test
+    Benchmark                                 Mode  Cnt        Score        Error  Units
+    MainTest.COWAL                           thrpt   15  5433036.341 ± 239798.737  ops/s
+    MainTest.COWAL:readCOWAL                 thrpt   15  5432623.582 ± 239812.344  ops/s
+    MainTest.COWAL:writeCOWAL                thrpt   15      412.758 ±     29.199  ops/s
+    MainTest.Synchronized                    thrpt   15   327486.773 ±  15920.511  ops/s
+    MainTest.Synchronized:readSynchronized   thrpt   15   236919.814 ±  13253.018  ops/s
+    MainTest.Synchronized:writeSynchronized  thrpt   15    90566.959 ±   5369.519  ops/s
+    MainTest.rw                              thrpt   15  4177276.563 ± 217412.592  ops/s
+    MainTest.rw:read                         thrpt   15  4086938.298 ± 217057.104  ops/s
+    MainTest.rw:write                        thrpt   15    90338.265 ±  13130.827  ops/s
+### Second
+    Benchmark                                 Mode  Cnt        Score        Error  Units
+    MainTest.COWAL                           thrpt   15  5545071.715 ± 267138.661  ops/s
+    MainTest.COWAL:readCOWAL                 thrpt   15  5544653.125 ± 267132.220  ops/s
+    MainTest.COWAL:writeCOWAL                thrpt   15      418.591 ±     44.126  ops/s
+    MainTest.Synchronized                    thrpt   15   318735.575 ±  16895.745  ops/s
+    MainTest.Synchronized:readSynchronized   thrpt   15   223136.036 ±  18167.140  ops/s
+    MainTest.Synchronized:writeSynchronized  thrpt   15    95599.539 ±   5120.276  ops/s
+    MainTest.rw                              thrpt   15  4661547.887 ± 207896.905  ops/s
+    MainTest.rw:read                         thrpt   15  4558904.753 ± 209726.368  ops/s
+    MainTest.rw:write                        thrpt   15   102643.133 ±  14360.735  ops/s
+### Third
+    Benchmark                                 Mode  Cnt        Score        Error  Units
+    MainTest.COWAL                           thrpt   15  5386439.615 ± 329809.289  ops/s
+    MainTest.COWAL:readCOWAL                 thrpt   15  5386056.001 ± 329766.671  ops/s
+    MainTest.COWAL:writeCOWAL                thrpt   15      383.613 ±     64.245  ops/s
+    MainTest.Synchronized                    thrpt   15   332313.559 ±   6974.536  ops/s
+    MainTest.Synchronized:readSynchronized   thrpt   15   234801.676 ±  11090.202  ops/s
+    MainTest.Synchronized:writeSynchronized  thrpt   15    97511.883 ±   5571.156  ops/s
+    MainTest.rw                              thrpt   15  4540900.674 ± 135972.667  ops/s
+    MainTest.rw:read                         thrpt   15  4435696.374 ± 133025.242  ops/s
+    MainTest.rw:write                        thrpt   15   105204.300 ±  10580.428  ops/s
+### Summary
 This List implementation is suitable for the situation that requires concurrent reading and writing at the same time.
 # About Author
 pillow_awa (a.k.a. pillowawa), Chinese, [personal bilibili account](https://space.bilibili.com/1029324706)
