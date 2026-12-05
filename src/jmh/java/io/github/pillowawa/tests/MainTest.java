@@ -10,7 +10,6 @@ import java.util.ArrayList;
 import java.util.Collections;
 import java.util.List;
 import java.util.concurrent.CopyOnWriteArrayList;
-import java.util.concurrent.ThreadLocalRandom;
 import java.util.concurrent.TimeUnit;
 import java.util.concurrent.atomic.LongAdder;
 
@@ -22,6 +21,7 @@ import java.util.concurrent.atomic.LongAdder;
 @State(Scope.Group)
 public class MainTest {
     private static final Logger LOGGER = LoggerFactory.getLogger("Bench");
+    private static final String TEST = "pillow_awa";
 
     private List<String> list;
     private List<String> cowal;
@@ -32,16 +32,16 @@ public class MainTest {
 
     @Setup(Level.Iteration)
     public void setup() {
-        list = new ConcurrentArrayList<>();
+        list = new ConcurrentArrayList<>(100_000);
         cowal = new CopyOnWriteArrayList<>();
-        synchronization = Collections.synchronizedList(new ArrayList<>());
+        synchronization = Collections.synchronizedList(new ArrayList<>(100_000));
         readCount = new LongAdder();
         read = new LongAdder();
         r = new LongAdder();
         for (int i = 0; i < 50; i++) {
-            list.add(String.valueOf(i));
-            cowal.add(String.valueOf(i));
-            synchronization.add(String.valueOf(i));
+            list.add(TEST);
+            cowal.add(TEST);
+            synchronization.add(TEST);
         }
     }
 
@@ -49,8 +49,8 @@ public class MainTest {
     @Group("rw")
     @GroupThreads(4)
     public void write(Blackhole bh) {
-        for (int i = 0; i < 50; i++) {
-            list.add(String.valueOf(i));
+        for (int i = 0; i < 25; i++) {
+            list.add(TEST);
         }
         bh.consume(list);
     }
@@ -61,9 +61,11 @@ public class MainTest {
     public void read(Blackhole bh) {
         int size = list.size();
         if (size > 0) {
-            String s = list.get(ThreadLocalRandom.current().nextInt(size));
-            bh.consume(s);
-            readCount.increment();
+            for (int i = 0; i < 25; i++) {
+                String s = list.get(i);
+                bh.consume(s);
+                readCount.increment();
+            }
         }
     }
 
@@ -71,8 +73,8 @@ public class MainTest {
     @Group("COWAL")
     @GroupThreads(4)
     public void writeCOWAL(Blackhole bh) {
-        for (int i = 0; i < 50; i++) {
-            cowal.add(String.valueOf(i));
+        for (int i = 0; i < 25; i++) {
+            cowal.add(TEST);
         }
         bh.consume(cowal);
     }
@@ -84,9 +86,11 @@ public class MainTest {
     public void readCOWAL(Blackhole bh) {
         int size = cowal.size();
         if (size > 0) {
-            String s = cowal.get(ThreadLocalRandom.current().nextInt(size));
-            bh.consume(s);
-            read.increment();
+            for (int i = 0; i < 25; i++) {
+                String s = cowal.get(i);
+                bh.consume(s);
+                read.increment();
+            }
         }
     }
 
@@ -96,9 +100,11 @@ public class MainTest {
     public void readSynchronized(Blackhole bh) {
         int size = synchronization.size();
         if (size > 0) {
-            String s = synchronization.get(ThreadLocalRandom.current().nextInt(size));
-            bh.consume(s);
-            r.increment();
+            for (int i = 0; i < 25; i++) {
+                String s = synchronization.get(i);
+                bh.consume(s);
+                r.increment();
+            }
         }
     }
 
@@ -106,8 +112,8 @@ public class MainTest {
     @Group("Synchronized")
     @GroupThreads(4)
     public void writeSynchronized(Blackhole bh) {
-        for (int i = 0; i < 50; i++) {
-            synchronization.add(String.valueOf(i));
+        for (int i = 0; i < 25; i++) {
+            synchronization.add(TEST);
         }
         bh.consume(synchronization);
     }

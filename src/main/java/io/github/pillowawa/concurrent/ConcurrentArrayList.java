@@ -257,13 +257,7 @@ public class ConcurrentArrayList<E> extends AbstractList<E> implements List<E>, 
 
     @Override
     public boolean contains(Object o) {
-        int lo = 0, hi = size();
-        while (lo < hi) {
-            int mid = lo + (hi - lo) / 2;
-            if (Objects.equals(o, fetch.get(mid))) return true;
-            lo = mid - 1;
-        }
-        return false;
+        return indexOf(o) != OBJ_NOT_FOUND;
     }
 
     @Override
