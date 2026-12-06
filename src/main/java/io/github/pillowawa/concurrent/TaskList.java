@@ -18,9 +18,7 @@ public final class TaskList extends ConcurrentArrayList<Task<?>> {
      * @param executor Positioned to execute tasks
      * @return a nonnull list of futures
      * @throws IllegalStateException if the {@link java.util.concurrent.RejectedExecutionException} is thrown and the list is empty
-     * <p>If the submitting is interrupted by other issues, this method will return a list that contains submitted tasks.</p>
-     * <p>However, if the list is empty, this method will throw an {@link IllegalStateException} instead.</p>
-     * <p>The size of the return value may be different with this container's size!!</p>
+     * @apiNote Please always check the length of the return, since this method may return an incomplete list if an exception is thrown
      */
     public List<Future<?>> submitAllTask(ExecutorService executor) {
         Objects.requireNonNull(executor);

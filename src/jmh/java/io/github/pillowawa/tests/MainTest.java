@@ -46,7 +46,7 @@ public class MainTest {
     }
 
     @Benchmark
-    @Group("rw")
+    @Group("CAL")
     @GroupThreads(4)
     public void write(Blackhole bh) {
         for (int i = 0; i < 25; i++) {
@@ -56,17 +56,10 @@ public class MainTest {
     }
 
     @Benchmark
-    @Group("rw")
+    @Group("CAL")
     @GroupThreads(12)
     public void read(Blackhole bh) {
-        int size = list.size();
-        if (size > 0) {
-            for (int i = 0; i < 25; i++) {
-                String s = list.get(i);
-                bh.consume(s);
-                readCount.increment();
-            }
-        }
+        read(list, bh);
     }
 
     @Benchmark
@@ -84,28 +77,14 @@ public class MainTest {
     @Group("COWAL")
     @GroupThreads(12)
     public void readCOWAL(Blackhole bh) {
-        int size = cowal.size();
-        if (size > 0) {
-            for (int i = 0; i < 25; i++) {
-                String s = cowal.get(i);
-                bh.consume(s);
-                read.increment();
-            }
-        }
+        read(cowal, bh);
     }
 
     @Benchmark
     @Group("Synchronized")
     @GroupThreads(12)
     public void readSynchronized(Blackhole bh) {
-        int size = synchronization.size();
-        if (size > 0) {
-            for (int i = 0; i < 25; i++) {
-                String s = synchronization.get(i);
-                bh.consume(s);
-                r.increment();
-            }
-        }
+        read(synchronization, bh);
     }
 
     @Benchmark
@@ -123,5 +102,13 @@ public class MainTest {
         LOGGER.info("ConcurrentArrayList: Read Count: {}, Final Size of List: {}", readCount, list.size());
         LOGGER.info("CopyOnWriteArrayList: Read Count: {}, Final Size of List: {}", read, cowal.size());
         LOGGER.info("SynchronizedArrayList: Read Count: {}, Final Size of List: {}", r, synchronization.size());
+    }
+
+    private void read(List<String> l, Blackhole bh) {
+        int size = l.size();
+        for (int i = 0; i < Math.min(25, size); i++) {
+            String s = l.get(i);
+            bh.consume(s);
+        }
     }
 }

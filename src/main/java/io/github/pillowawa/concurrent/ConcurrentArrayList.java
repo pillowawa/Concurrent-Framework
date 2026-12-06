@@ -130,7 +130,7 @@ public class ConcurrentArrayList<E> extends AbstractList<E> implements List<E>, 
 
     @Override
     public int indexOf(Object o) {
-        int current = size();
+        int current = size() - 1;
         for (int i = 0; i < current; i++) {
             if (Objects.equals(o, fetch.get(i))) {
                 return i;
@@ -141,7 +141,7 @@ public class ConcurrentArrayList<E> extends AbstractList<E> implements List<E>, 
 
     @Override
     public int lastIndexOf(Object o) {
-        int current = size();
+        int current = size() - 1;
         for (int i = current; i >= 0 ; i--) {
             if (Objects.equals(o, fetch.get(i))) return i;
         }
@@ -191,13 +191,11 @@ public class ConcurrentArrayList<E> extends AbstractList<E> implements List<E>, 
     }
 
     @Override
-
     public ListIterator<E> listIterator() {
         throw new UnsupportedOperationException("ConcurrentArrayList doesn't provide dual-pointer iteration");
     }
 
     @Override
-
     public ListIterator<E> listIterator(int index) {
         throw new UnsupportedOperationException("ConcurrentArrayList doesn't provide dual-pointer iteration");
     }

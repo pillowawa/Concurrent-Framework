@@ -21,12 +21,11 @@ public class ComplicatedTask<V> extends Task<V> {
 
     /**
      * @return a nonnull instance
-     * @throws Exception If the task is completed with exceptions
+     * @throws CompositeException If the task is completed with exceptions
      * @throws InterruptedException If the execution is interrupted
-     * <p><b>Note: </b></p>
-     * <p><b>This method will block the thread until the task completed.</b></p>
+     * @apiNote This method will block the thread until the task completed
      */
-    public V getResult() throws Exception {
+    public V getResult() throws CompositeException, InterruptedException {
         try {
             return future.get();
         } catch (ExecutionException e) {
