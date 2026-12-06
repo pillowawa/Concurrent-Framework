@@ -103,7 +103,7 @@ jreleaser {
 
     release {
         github {
-            skipRelease.set(true)
+            skipRelease.set(false)
         }
     }
 
