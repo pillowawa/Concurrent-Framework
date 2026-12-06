@@ -116,6 +116,8 @@ jreleaser {
         maven {
             mavenCentral {
                 register("portal") {
+                    active.set(Active.ALWAYS)
+                    url.set("https://central.sonatype.com/api/v1/publisher")
                     applyMavenCentralRules.set(true)
                 }
             }
