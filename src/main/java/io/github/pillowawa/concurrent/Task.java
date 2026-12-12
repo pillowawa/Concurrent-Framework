@@ -4,6 +4,7 @@ import java.util.List;
 import java.util.Objects;
 import java.util.concurrent.Callable;
 import java.util.concurrent.CompletableFuture;
+import java.util.concurrent.atomic.AtomicBoolean;
 import java.util.concurrent.atomic.AtomicLong;
 
 import static io.github.pillowawa.concurrent.CASUtility.casEdit;
@@ -18,8 +19,9 @@ public abstract class Task<V> implements ITask {
     protected final long id ;
     protected final Runnable task ;
     protected final Callable<V> optional ;
-    protected volatile CompletableFuture<V> future = new CompletableFuture<>();
+    protected final CompletableFuture<V> future = new CompletableFuture<>();
     protected final List<Throwable> runtime = new ConcurrentArrayList<>();
+    protected final AtomicBoolean executed = new AtomicBoolean(false);
     protected volatile CompositeException cached = null;
 
     private boolean fromFactory = false;
@@ -32,7 +34,7 @@ public abstract class Task<V> implements ITask {
 
     public Task(String name, Runnable task, Callable<V> optional) {
         this.name = Objects.requireNonNull(name);
-        this.task = task;
+        this.task = Objects.requireNonNull(task);
         id = idGen.incrementAndGet();
         this.optional = optional;
     }
@@ -53,19 +55,20 @@ public abstract class Task<V> implements ITask {
 
     @Override
     public void run() {
-        CompletableFuture<V> local = new CompletableFuture<>();
-        this.future = local;
+        if (!executed.compareAndSet(false, true)) {
+            throw new IllegalStateException("Executed Already");
+        }
         runtime.clear();
         cached = null;
         try {
             if (task != null) task.run();
             V r = (optional != null) ? optional.call() : null;
-            local.complete(r);
+            future.complete(r);
         } catch (Exception e) {
             runtime.add(e);
-            local.completeExceptionally(e);
+            future.completeExceptionally(e);
         } catch (Error e) {
-            local.completeExceptionally(e);
+            future.completeExceptionally(e);
             throw e;
         }
     }
@@ -115,6 +118,6 @@ public abstract class Task<V> implements ITask {
 
     @Override
     public String toString() {
-        return "Task{name=" + name + ", id=" + id + ", fromFactory=" + fromFactory + "}";
+        return "Task{name=\"" + name + "\", id=" + id + ", fromFactory=" + fromFactory + "}";
     }
 }

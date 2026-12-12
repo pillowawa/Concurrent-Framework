@@ -1,1 +1,1 @@
-rootProject.name = "Concurrent"
+rootProject.name = "concurrent"

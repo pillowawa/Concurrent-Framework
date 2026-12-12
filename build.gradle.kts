@@ -5,7 +5,7 @@ plugins {
     id("maven-publish")
     id("signing")
     id("me.champeau.jmh") version "0.7.2"
-    id("org.jreleaser") version "1.18.0"
+    id("org.jreleaser") version "1.21.0"
 }
 
 group = "io.github.pillowawa"
@@ -118,6 +118,7 @@ jreleaser {
                 register("portal") {
                     active.set(Active.ALWAYS)
                     url.set("https://central.sonatype.com/api/v1/publisher")
+                    stagingRepository("build/staging-deploy")
                     applyMavenCentralRules.set(true)
                 }
             }
