@@ -26,7 +26,7 @@ public class ConcurrentArrayList<E> extends AbstractList<E> implements List<E>, 
 {
     // Static and Unmodifiable Field
     private static final int DEFAULT_CAPACITY = 16;
-    private static final int MAX_ARY_CAPACITY = 16_777_216; // 2^24
+    private static final int MAX_ARY_CAPACITY = 33554432; // 2^25
     private static final int OBJ_NOT_FOUND = -1;
     private static final long serialVersionUID = 1L;
     // Final Fields
@@ -40,11 +40,11 @@ public class ConcurrentArrayList<E> extends AbstractList<E> implements List<E>, 
 
     /**
      * Parameterized Constructor.
-     * @param initialCapacity range of usable capacity: [1, 16777216]
+     * @param initialCapacity range of usable capacity: [1, 33554432]
      */
     public ConcurrentArrayList(int initialCapacity) /* Parameterized Constructor */ {
-        if (initialCapacity <= 0) throw new IllegalArgumentException("Range of Capacity: [1, 16777216]");
-        if (initialCapacity > MAX_ARY_CAPACITY) throw new IllegalArgumentException("Range of Capacity: [1, 16777216]");
+        if (initialCapacity <= 0) throw new IllegalArgumentException("Range of Capacity: [1, 33554432]");
+        if (initialCapacity > MAX_ARY_CAPACITY) throw new IllegalArgumentException("Range of Capacity: [1, 33554432]");
         fetch = new AtomicReferenceArray<>(initialCapacity);
         this.currentCapacity = initialCapacity;
     }
@@ -192,7 +192,7 @@ public class ConcurrentArrayList<E> extends AbstractList<E> implements List<E>, 
             checkIndex(index, size() + 1);
             int size__ = c.size();
             if ((long) size__ + (long) size() > MAX_ARY_CAPACITY)
-                throw new IllegalStateException("Unexpected Situation: The Size has been out of range[1, 16777216]");
+                throw new IllegalStateException("Unexpected Situation: The Size has been out of range[1, 33554432]");
             ensureCapacity(size() + size__);
             for (int i = size() - 1; i >= index; i--) {
                 fetch.set(i + size__, fetch.get(i));
@@ -318,7 +318,7 @@ public class ConcurrentArrayList<E> extends AbstractList<E> implements List<E>, 
         write.lock();
         try {
             if ((long) size() + (long) c.size() > MAX_ARY_CAPACITY) {
-                throw new IllegalStateException("Unexpected Situation: The Size Num has been out of range[1, 16777216]!");
+                throw new IllegalStateException("Unexpected Situation: The Size Num has been out of range[1, 33554432]!");
             }
             ensureCapacity(size() + c.size());
             for (E e : c) {
@@ -482,12 +482,17 @@ public class ConcurrentArrayList<E> extends AbstractList<E> implements List<E>, 
     public void forEach(Consumer<? super E> action) {
         requireNonNull(action);
         read.lock();
+        AtomicReferenceArray<Object> local;
+        int s1;
         try {
-            for (int i = 0; i < size(); i++) {
-                action.accept((E) fetch.get(i));
-            }
+            local = fetch;
+            s1 = size;
         } finally {
             read.unlock();
+        }
+//        assert local != null;
+        for (int i = 0; i < s1; i++) {
+            action.accept((E) local.get(i));
         }
     }
 
@@ -513,7 +518,7 @@ public class ConcurrentArrayList<E> extends AbstractList<E> implements List<E>, 
     private void increaseCapacity() {
         int next = currentCapacity;
         next = next + (next >> 1) + 1;
-        if (next > MAX_ARY_CAPACITY) throw new IllegalStateException("Range:[1, 16777216]");
+        if (next > MAX_ARY_CAPACITY || next <= 0) throw new IllegalStateException("Range:[1, 33554432]");
         AtomicReferenceArray<Object> copy = new AtomicReferenceArray<>(next);
         for (int i = 0; i < size(); i++) {
             copy.set(i, fetch.get(i));
@@ -527,7 +532,7 @@ public class ConcurrentArrayList<E> extends AbstractList<E> implements List<E>, 
         if (minCapa <= cap) return;
         while (cap < minCapa) {
             cap = (cap + (cap >> 1) + 1);
-            if (cap > MAX_ARY_CAPACITY || cap <= 0) throw new IllegalStateException("Capacity out of Range:[1, 16777216]");
+            if (cap > MAX_ARY_CAPACITY || cap <= 0) throw new IllegalStateException("Capacity out of Range:[1, 33554432]");
         }
         AtomicReferenceArray<Object> copy = new AtomicReferenceArray<>(cap);
         this.currentCapacity = cap;
@@ -560,9 +565,15 @@ public class ConcurrentArrayList<E> extends AbstractList<E> implements List<E>, 
     public void readExternal(ObjectInput in) throws IOException, ClassNotFoundException {
         write.lock();
         try {
-            this.fetch = new AtomicReferenceArray<>((Object[]) in.readObject());
-            this.currentCapacity = in.readInt();
-            this.size = in.readInt();
+            Object[] elements = (Object[]) in.readObject();
+            int capacity = in.readInt();
+            int size = in.readInt();
+            this.currentCapacity = Math.max(capacity, size);
+            this.fetch = new AtomicReferenceArray<>(this.currentCapacity);
+            for (int i = 0; i < size; i++) {
+                fetch.set(i, elements[i]);
+            }
+            this.size = size;
         } finally {
             write.unlock();
         }
@@ -613,7 +624,6 @@ public class ConcurrentArrayList<E> extends AbstractList<E> implements List<E>, 
         }
 
         @Override
-        @SuppressWarnings("unchecked")
         public void forEachRemaining(Consumer<? super E> action) {
             requireNonNull(action);
             while(hasNext()) {
@@ -630,14 +640,14 @@ public class ConcurrentArrayList<E> extends AbstractList<E> implements List<E>, 
         public ListSpr() {
             read.lock();
             try {
-                snapshot = fetch;
+                snapshot = new AtomicReferenceArray<>(toArray());
                 currentSize = size();
                 pointer = 0;
             } finally {
                 read.unlock();
             }
         }
-
+        ///  Range:[pointer, size), a.k.a. [3rd arg, 2nd arg)
         public ListSpr(AtomicReferenceArray<Object> snapshot, int size, int pointer) {
             this.snapshot = snapshot;
             currentSize = size;

@@ -10,105 +10,108 @@ import java.util.ArrayList;
 import java.util.Collections;
 import java.util.List;
 import java.util.concurrent.CopyOnWriteArrayList;
+import java.util.concurrent.ThreadLocalRandom;
 import java.util.concurrent.TimeUnit;
-import java.util.concurrent.atomic.LongAdder;
 
 @BenchmarkMode(Mode.Throughput)
 @OutputTimeUnit(TimeUnit.SECONDS)
-@Warmup(iterations = 3, time = 5)
-@Measurement(iterations = 5, time = 5)
-@Fork(3)
+@Warmup(iterations = 3, time = 3)
+@Measurement(iterations = 5, time = 3)
+@Fork(2)
 @State(Scope.Group)
 public class MainTest {
-    private static final Logger LOGGER = LoggerFactory.getLogger("Bench");
-    private static final String TEST = "pillow_awa";
+    private static final Logger LOGGER = LoggerFactory.getLogger("Main");
+    private static final ThreadLocalRandom random = ThreadLocalRandom.current();
 
-    private List<String> list;
-    private List<String> cowal;
-    private List<String> synchronization;
-    private LongAdder readCount;
-    private LongAdder read;
-    private LongAdder r;
+    @State(Scope.Benchmark)
+    public static class Shared {
+        @Param({"concurrent", "sync", "cow", "arraylist"})
+        String impl;
 
-    @Setup(Level.Iteration)
-    public void setup() {
-        list = new ConcurrentArrayList<>();
-        cowal = new CopyOnWriteArrayList<>();
-        synchronization = Collections.synchronizedList(new ArrayList<>(100_000));
-        readCount = new LongAdder();
-        read = new LongAdder();
-        r = new LongAdder();
-        for (int i = 0; i < 50; i++) {
-            list.add(TEST);
-            cowal.add(TEST);
-            synchronization.add(TEST);
+        @Param({"180", "320"})
+        int size;
+
+        List<Integer> i ;
+
+        @Setup(Level.Trial)
+        public void setup() {
+            switch (impl) {
+                case "concurrent":
+                    i = new ConcurrentArrayList<>(size);
+                    break;
+                case "sync":
+                    i = Collections.synchronizedList(new ArrayList<>(size));
+                    break;
+                case "cow":
+                    i = new CopyOnWriteArrayList<>();
+                    break;
+                case "arraylist":
+                    i = new ArrayList<>(size);
+                    break;
+                default: throw new IllegalArgumentException();
+            }
+            for (int j = 0; j < 100; j++) {
+                if (i.size() > 10_000_000) break;
+                i.add(j);
+            }
         }
     }
 
     @Benchmark
-    @Group("CAL")
-    @GroupThreads(4)
-    public void write(Blackhole bh) {
-        for (int i = 0; i < 25; i++) {
-            list.add(TEST);
-        }
-        bh.consume(list);
+    @Group("Getter")
+    @GroupThreads()
+    public int getSingle(Shared s) {
+        return s.i.get(random.nextInt(0, s.i.size()));
     }
 
     @Benchmark
-    @Group("CAL")
-    @GroupThreads(12)
-    public void read(Blackhole bh) {
-        read(list, bh);
+    @Group("Getter")
+    @GroupThreads(8)
+    public int getMultiple(Shared s) {
+        return s.i.get(random.nextInt(0, s.i.size()));
     }
 
     @Benchmark
-    @Group("COWAL")
-    @GroupThreads(4)
-    public void writeCOWAL(Blackhole bh) {
-        for (int i = 0; i < 25; i++) {
-            cowal.add(TEST);
-        }
-        bh.consume(cowal);
-    }
-
-
-    @Benchmark
-    @Group("COWAL")
-    @GroupThreads(12)
-    public void readCOWAL(Blackhole bh) {
-        read(cowal, bh);
+    @Group("Setter")
+    @GroupThreads()
+    public void setSingle(Shared s) {
+        s.i.set(random.nextInt(0, s.i.size()), -2);
     }
 
     @Benchmark
-    @Group("Synchronized")
-    @GroupThreads(12)
-    public void readSynchronized(Blackhole bh) {
-        read(synchronization, bh);
+    @Group("Setter")
+    @GroupThreads(8)
+    public void setMultiple(Shared s) {
+        s.i.set(random.nextInt(0, s.i.size()), -4);
     }
 
     @Benchmark
-    @Group("Synchronized")
-    @GroupThreads(4)
-    public void writeSynchronized(Blackhole bh) {
-        for (int i = 0; i < 25; i++) {
-            synchronization.add(TEST);
-        }
-        bh.consume(synchronization);
+    @Group("ForEach")
+    @GroupThreads()
+    public void forEachSingle(Shared s, Blackhole b) {
+        s.i.forEach(b::consume);
     }
 
-    @TearDown(Level.Iteration)
-    public void tearDown() {
-        LOGGER.info("ConcurrentArrayList: Read Count: {}, Final Size of List: {}", readCount, list.size());
-        LOGGER.info("CopyOnWriteArrayList: Read Count: {}, Final Size of List: {}", read, cowal.size());
-        LOGGER.info("SynchronizedArrayList: Read Count: {}, Final Size of List: {}", r, synchronization.size());
+    @Benchmark
+    @Group("ForEach")
+    @GroupThreads(8)
+    public void forEachMultiple(Shared s, Blackhole b) {
+        s.i.forEach(b::consume);
     }
 
-    private void read(List<String> l, Blackhole bh) {
-        int size = l.size();
-        for (int i = 0; i < Math.min(25, size); i++) {
-            String s = l.get(i);
-            bh.consume(s);
-        }
+    @Benchmark
+    @Group("Adder")
+    @GroupThreads()
+    public void addSingle(Shared s) {
+        s.i.add(150);
+        if (s.i.size() > 10_000_000) s.i.clear();
+    }
+
+    @Benchmark
+    @Group("Adder")
+    @GroupThreads(8)
+    public void addMultiple(Shared s) {
+        s.i.add(175);
+        if (s.i.size() > 10_000_000) s.i.clear();
     }
 }
