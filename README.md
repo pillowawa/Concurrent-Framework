@@ -11,7 +11,7 @@ It is a Java-based project that provides extra features that don't exist in nati
 OS: Linux AARCH64  
 JDK: Bellsoft-Liberica JDK-11 Full Edition  
 JMH Version: 1.37  
-Threads: 12 Reads, 4 Writes  
+Threads: 1xSingle Thread and 9xThreads, synchronize executing. 
 ### Compare with CopyOnWriteArrayList and Collections.synchronizedList
     Benchmark                             (impl)  (size)   Mode  Cnt          Score          Error  Units
     MainTest.Adder                    concurrent     180  thrpt   10    4716851.453 ±   587482.030  ops/s
@@ -115,4 +115,5 @@ This List implementation is suitable for the situation that requires concurrent 
 # About Author
 pillow_awa (a.k.a. pillowawa), Chinese, [personal bilibili account](https://space.bilibili.com/1029324706)
 
+# Licence
 This project is licensed under [MIT Licence](https://mit-license.org).
